@@ -223,7 +223,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     provider: "google" | "apple",
   ): Promise<OAuthResult> => {
     try {
-      const redirectUrl = Linking.createURL("auth/callback");
+      // Sur web, Supabase exige une URL de retour ABSOLUE présente dans sa
+      // liste blanche (Authentication > URL Configuration). Linking.createURL
+      // renvoie une URL relative (/auth/callback) que Supabase rejette et
+      // remplace par le "Site URL" du projet (ex. localhost:3000). On construit
+      // donc l'URL complète depuis l'origine courante (8081 en dev, LAN inclus).
+      const redirectUrl =
+        Platform.OS === "web" && typeof window !== "undefined"
+          ? `${window.location.origin}/auth/callback`
+          : Linking.createURL("auth/callback");
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
@@ -349,10 +357,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   // Réinitialisation mot de passe
   const resetPassword = async (email: string) => {
     try {
+      // Même contrainte qu'en OAuth : URL absolue sur web (cf. performOAuth).
+      const redirectTo =
+        Platform.OS === "web" && typeof window !== "undefined"
+          ? `${window.location.origin}/auth/reset-password`
+          : Linking.createURL("auth/reset-password");
+
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim().toLowerCase(),
         {
-          redirectTo: Linking.createURL("auth/reset-password"),
+          redirectTo,
         },
       );
       return { error };

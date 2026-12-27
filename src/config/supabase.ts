@@ -96,6 +96,10 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     storage: secureStorageAdapter,
     autoRefreshToken: true,
     persistSession: true,
+    // detectSessionInUrl lit le #fragment (flux implicite) au chargement de
+    // la page. On force PKCE pour que le retour OAuth arrive en ?code=, que
+    // l'écran callback échange via exchangeCodeForSession.
+    flowType: "pkce",
     detectSessionInUrl: Platform.OS === "web", // Détection automatique sur Web
   },
 });

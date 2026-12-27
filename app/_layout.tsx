@@ -46,13 +46,26 @@ function RootNavigation() {
     const inAuth =
       currentPath.startsWith("auth") || (segments as string[]).includes("auth");
 
-    // Si on est sur l'écran d'onboarding ou de callback auth, ne jamais interférer
-    if (inOnboarding || inAuth) {
+    const isAuthenticated = !!session?.user;
+
+    // Onboarding = porte d'entrée pour les utilisateurs NON connectés, et
+    // parcours unique pour les connectés qui ne l'ont pas terminé.
+    // Si on est déjà connecté ET onboarding terminé, on ne reste PAS sur
+    // l'écran d'onboarding : retour dans l'app.
+    if (inOnboarding) {
+      if (isAuthenticated && isOnboardingCompleted) {
+        router.replace("/(tabs)" as any);
+      }
       return;
     }
 
-    // Si l'utilisateur n'est pas connecté ou n'a pas finalisé son onboarding -> rediriger vers l'onboarding
-    if (!session || !isOnboardingCompleted) {
+    // Callback auth (OAuth) : laisser le flux se terminer tout seul.
+    if (inAuth) {
+      return;
+    }
+
+    // Hors onboarding : pas connecté ou onboarding non terminé -> onboarding
+    if (!isAuthenticated || !isOnboardingCompleted) {
       router.replace("/onboarding" as any);
       return;
     }

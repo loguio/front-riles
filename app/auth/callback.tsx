@@ -42,6 +42,17 @@ export default function AuthCallbackScreen() {
 
     async function handleAuthCallback() {
       try {
+        // 0. Erreur renvoyée directement par le fournisseur (Supabase/Google)
+        const urlError =
+          (params.error_description as string) ||
+          (params.error as string) ||
+          null;
+        if (urlError) {
+          console.error("[AuthCallback] Erreur OAuth dans l'URL:", urlError);
+          safeNavigate(false);
+          return;
+        }
+
         // 1. Sur Web : Extraction des tokens depuis le fragment d'URL #
         if (Platform.OS === "web" && typeof window !== "undefined") {
           const hash = window.location.hash;

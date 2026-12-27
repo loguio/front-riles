@@ -48,7 +48,7 @@ import { CONNECTED_APPS_CATALOG } from "../src/mock/mockData";
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { completeOnboarding } = useApp();
+  const { completeOnboarding, isOnboardingCompleted } = useApp();
   const params = useLocalSearchParams<{
     step?: string;
     code?: string;
@@ -128,7 +128,15 @@ export default function OnboardingScreen() {
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null);
   const [authInfoMessage, setAuthInfoMessage] = useState<string | null>(null);
 
+  // On ne charge les données d'onboarding que pour un utilisateur CONNECTÉ.
+  // L'étape 1 (accueil + auth) est publique : tant qu'il n'est pas connecté,
+  // aucun appel API authentifié n'est émis (ni catalogue serveur, ni état).
+  const isAuthenticated = !!session?.user;
   useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let cancelled = false;
+
     async function loadInitialData() {
       try {
         const [apps, state] = await Promise.all([
@@ -136,6 +144,7 @@ export default function OnboardingScreen() {
           // RILES-015 : un échec n'est pas masqué par un `catch(() => null)`
           onboardingService.getOnboardingState(),
         ]);
+        if (cancelled) return;
         setAppsCatalog(apps);
         if (state) {
           if (state.mainGoal) setGoalText(state.mainGoal);
@@ -148,6 +157,7 @@ export default function OnboardingScreen() {
           }
         }
       } catch (err) {
+        if (cancelled) return;
         // RILES-015 : l'échec est affiché, aucune donnée de secours n'est
         // substituée au catalogue renvoyé par le serveur.
         console.warn("Failed to load initial onboarding data:", err);
@@ -157,7 +167,21 @@ export default function OnboardingScreen() {
       }
     }
     loadInitialData();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  // Onboarding une seule fois par utilisateur : déjà connecté ET terminé
+  // → on ne reste pas sur cet écran, on retourne dans l'app.
+  // (Bypass dev : ?step=/-mode=review ne sont respectés que si connecté,
+  // et jamais quand l'onboarding est déjà terminé.)
+  useEffect(() => {
+    if (isAuthenticated && isOnboardingCompleted && params.mode !== "review") {
+      router.replace("/(tabs)" as any);
+    }
+  }, [isAuthenticated, isOnboardingCompleted, params.mode, router]);
 
   useEffect(() => {
     if (params.mode === "review") {
@@ -457,7 +481,12 @@ export default function OnboardingScreen() {
         Platform.OS === "web" && typeof window !== "undefined"
           ? window.location.origin
           : "http://localhost:8081";
-      const redirectUri = `${currentOrigin}/onboarding`;
+      // Strava refuse les IP LAN (redirect_uri invalid) : en dev via IP LAN,
+      // on force le domaine HTTPS public (Tailscale Funnel) comme callback.
+      const isLanIp = /^http:\/\/192\.168\./.test(currentOrigin);
+      const redirectUri = isLanIp
+        ? "https://marius-bourse-hp-probook.tailcefd52.ts.net/onboarding"
+        : `${currentOrigin}/onboarding`;
 
       const { authorizeUrl, isLiveConfigured } =
         await onboardingService.getStravaOAuthUrl(redirectUri);

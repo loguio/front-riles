@@ -12,19 +12,44 @@ export class ApiError extends Error {
   public status: number;
   public data: any;
   public isNetworkError: boolean;
+  /**
+   * Marqueur machine : "NO_SESSION" quand l'appel est bloqué AVANT le réseau
+   * faute de session Supabase (resolveToken n'a rien trouvé). Permet aux
+   * appelants de distinguer « pas encore connecté » d'un vrai 401 serveur :
+   * dans le premier cas, on ne charge rien et on n'affiche pas d'erreur.
+   */
+  public code?: string;
 
   constructor(
     message: string,
     status = 0,
     data: any = null,
     isNetworkError = false,
+    code?: string,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.data = data;
     this.isNetworkError = isNetworkError;
+    this.code = code;
   }
+
+  /** Vrai si l'erreur vient de l'absence de session (aucune requête envoyée). */
+  get isNoSession(): boolean {
+    return this.code === "NO_SESSION";
+  }
+}
+
+/** Construit l'erreur « pas de session » (aucune requête réseau n'est émise). */
+export function noSessionError(): ApiError {
+  return new ApiError(
+    "Session authentifiée requise : reconnecte-toi pour continuer.",
+    401,
+    null,
+    false,
+    "NO_SESSION",
+  );
 }
 
 export interface RequestOptions extends RequestInit {
@@ -182,12 +207,7 @@ class ApiClient {
     // RILES-017 : aucune requête sans session réelle. L'identité de repli a
     // été supprimée ; le backend dérive l'utilisateur du JWT seul.
     if (!token) {
-      throw new ApiError(
-        "Session authentifiée requise : reconnecte-toi pour continuer.",
-        401,
-        null,
-        false,
-      );
+      throw noSessionError();
     }
 
     return token;

@@ -33,6 +33,8 @@ import {
   getDaysOfWeek,
 } from "../utils/dateUtils";
 import { loadAppData, toUserFacingError } from "./appData";
+import { useAuth } from "./AuthContext";
+import { ApiError } from "../services/apiClient";
 
 interface AppContextType {
   // State
@@ -105,6 +107,10 @@ const INERT_CHALLENGE: MonthlyChallenge = {
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  // On ne charge les données d'un utilisateur connecté que s'il est
+  // connecté : sans session, aucun appel API n'est émis (ni erreur rouge).
+  const { session, isLoading: isAuthLoading } = useAuth();
+  const isAuthenticated = !!session?.user;
   const today = new Date();
   const currentYear = today.getFullYear();
   const currentMonth = today.getMonth(); // 0-11
@@ -182,8 +188,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     [],
   );
 
-  // Chargement initial des données connectées au backend
+  // Chargement initial des données connectées au backend.
+  // Garde-fou : sans session, on ne charge RIEN et on ne remonte aucune
+  // erreur — l'écran d'onboarding (étape auth) est la porte d'entrée.
   const loadData = useCallback(async () => {
+    if (!isAuthenticated) {
+      setIsLoading(false);
+      setErrorMessage(null);
+      setUser(null);
+      setWorkouts([]);
+      setMonthWorkouts({});
+      setChatMessages([]);
+      setQuickPrompts([]);
+      setCommunityRuns([]);
+      setChallenges([]);
+      setIsOnboardingCompleted(false);
+      setSelectedWorkout(null);
+      return;
+    }
+
     try {
       setIsLoading(true);
       setErrorMessage(null);
@@ -242,6 +265,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         setSelectedDayState(defaultSession.dayNumber);
       }
     } catch (err: any) {
+      // « Pas de session » n'est pas une erreur affichable : l'utilisateur
+      // est simplement déconnecté (écran d'onboarding / auth). On garde un
+      // état propre et neutre au lieu de la bannière rouge.
+      if (err instanceof ApiError && err.isNoSession) {
+        setIsLoading(false);
+        setErrorMessage(null);
+        return;
+      }
       // RILES-015 : aucun repli silencieux, l'écran affiche l'erreur + retry.
       console.error("Failed to load initial app data from backend:", err);
       setErrorMessage(toUserFacingError(err));
@@ -255,6 +286,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     currentDay,
     todayDateKey,
     loadCommunityData,
+    isAuthenticated,
   ]);
 
   useEffect(() => {
