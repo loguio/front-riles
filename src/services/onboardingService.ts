@@ -34,15 +34,13 @@ export const onboardingService = {
   /**
    * Récupère l'URL d'autorisation OAuth2 Strava
    */
-  async getStravaOAuthUrl(redirectUri?: string): Promise<{
+  async getStravaOAuthUrl(): Promise<{
     authorizeUrl: string;
     clientId: string;
     redirectUri: string;
     isLiveConfigured: boolean;
   }> {
-    return apiClient.get("onboarding/oauth/strava/url", {
-      params: redirectUri ? { redirectUri } : undefined,
-    });
+    return apiClient.get("onboarding/oauth/strava/url");
   },
 
   /**

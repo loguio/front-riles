@@ -234,7 +234,7 @@ describe("RILES-015: a failed service call surfaces an error, never mock data", 
 
       apiClientMock.get.mockRejectedValueOnce(serverDown());
       await expect(
-        onboardingService.getStravaOAuthUrl("http://localhost:8081/onboarding"),
+        onboardingService.getStravaOAuthUrl(),
       ).rejects.toThrow(BACKEND_DOWN);
 
       apiClientMock.post.mockRejectedValueOnce(serverDown());

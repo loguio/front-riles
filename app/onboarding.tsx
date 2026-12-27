@@ -511,7 +511,7 @@ export default function OnboardingScreen() {
         : `${currentOrigin}/onboarding`;
 
       const { authorizeUrl, isLiveConfigured } =
-        await onboardingService.getStravaOAuthUrl(redirectUri);
+        await onboardingService.getStravaOAuthUrl();
 
       if (isLiveConfigured) {
         if (Platform.OS === "web" && typeof window !== "undefined") {
