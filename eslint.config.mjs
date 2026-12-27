@@ -119,6 +119,9 @@ export default tseslint.config(
     languageOptions: {
       globals: globals.node,
     },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
   },
   {
     // Tests: vitest globals come from explicit imports, keep it permissive.

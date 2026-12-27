@@ -186,8 +186,30 @@ export default function OnboardingScreen() {
   useEffect(() => {
     if (params.mode === "review") {
       setOnboardingViewMode("review");
+      if (isAuthenticated) {
+        let cancelled = false;
+        onboardingService
+          .getOnboardingState()
+          .then((state) => {
+            if (cancelled) return;
+            if (state?.generatedPlan) {
+              setGeneratedPlanData(state.generatedPlan);
+            }
+            if (state?.mainGoal) {
+              setGoalText(state.mainGoal);
+            }
+          })
+          .catch((err) => {
+            if (!cancelled) {
+              console.warn("Failed to refresh onboarding review state:", err);
+            }
+          });
+        return () => {
+          cancelled = true;
+        };
+      }
     }
-  }, [params.mode]);
+  }, [params.mode, isAuthenticated]);
 
   // Tracking d'entonnoir d'onboarding (Drop-off & Funnel PostHog)
   useEffect(() => {

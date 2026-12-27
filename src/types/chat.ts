@@ -5,7 +5,12 @@ export interface SuggestedActionRuleData {
 }
 
 export interface ChatSuggestedAction {
-  type: "adjust_workout" | "reschedule" | "reduce_intensity" | "add_life_rule";
+  type:
+    | "adjust_workout"
+    | "reschedule"
+    | "reduce_intensity"
+    | "add_life_rule"
+    | "recalculate_week";
   label: string;
   applied: boolean;
   workoutId?: string;
@@ -28,6 +33,7 @@ export interface QuickPrompt {
 }
 
 export interface CoachContext {
+  from?: string;
   activeSessionTitle?: string;
   dateKey?: string;
   readinessScore?: number;

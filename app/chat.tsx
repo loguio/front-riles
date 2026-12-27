@@ -71,8 +71,10 @@ export default function ChatScreen() {
     analytics.trackEvent("chat_message_sent", {
       message_length: text.length,
       has_context_workout: Boolean(activeWorkoutTitle),
+      from: from || "app",
     });
     sendChatMessage(text, {
+      from: from || "app",
       activeSessionTitle: activeWorkoutTitle,
       dateKey: activeDateKey,
     });
